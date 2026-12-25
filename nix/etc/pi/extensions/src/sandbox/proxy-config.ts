@@ -109,7 +109,10 @@ function parseRule(value: unknown, index: number, env: NodeJS.ProcessEnv): Compi
 /** Expand environment variables once while compiling the configuration. */
 export function parseProxyConfig(source: string, env: NodeJS.ProcessEnv = process.env): CompiledProxyRule[] {
 	const document = parseYaml(source) as unknown;
-	if (!isRecord(document) || !Array.isArray(document.rules)) {
+	if (document === null || document === undefined) return [];
+	if (!isRecord(document)) throw new Error("rules must be an array");
+	if (document.rules === undefined || document.rules === null) return [];
+	if (!Array.isArray(document.rules)) {
 		throw new Error("rules must be an array");
 	}
 	return document.rules.map((rule, index) => parseRule(rule, index, env));

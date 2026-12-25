@@ -170,6 +170,32 @@ test("returns an empty configuration with a warning when all files are missing",
 	}
 });
 
+test("treats an empty configuration file or absent rules as no rules", () => {
+	assert.deepEqual(parseProxyConfig(""), []);
+	assert.deepEqual(parseProxyConfig("# only a comment\n"), []);
+	assert.deepEqual(parseProxyConfig("{}"), []);
+	assert.deepEqual(parseProxyConfig("rules:\n"), []);
+	assert.deepEqual(parseProxyConfig("rules: []\n"), []);
+});
+
+test("merges an empty config file with a non-empty one", async () => {
+	const dir = await mkdtemp(join(tmpdir(), "proxy-config-test-"));
+	const basePath = join(dir, "sandbox-http-proxy.yaml");
+	const localPath = join(dir, "sandbox-http-proxy.local.yaml");
+	try {
+		await writeFile(basePath, `
+rules:
+  - { name: base-only, host: base-only.example, add_header: {} }
+`);
+		await writeFile(localPath, "");
+		const merged = await loadProxyConfig([basePath, localPath]);
+		assert.equal(merged.warning, undefined);
+		assert.deepEqual(merged.rules.map((rule) => rule.name), ["base-only"]);
+	} finally {
+		await rm(dir, { recursive: true, force: true });
+	}
+});
+
 test("accepts duplicate rule names", () => {
 	const duplicateRules = parseProxyConfig(`
 rules:
@@ -181,6 +207,7 @@ rules:
 
 test("rejects invalid structure and bad regular expressions", () => {
 	assert.throws(() => parseProxyConfig("rules: nope"));
+	assert.throws(() => parseProxyConfig("- not-an-object"));
 	assert.throws(() => parseProxyConfig(`
 rules:
   - name: bad-regex
