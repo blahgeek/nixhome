@@ -569,7 +569,8 @@ pkgs.buildEnv {
     pkgs.ncdu
     pkgs.neovim
     pkgs.niv
-    pkgs.nix
+    # do not install nix. e.g. in voidlinux, we should use the system version. otherwise it does not work with the daemon
+    # pkgs.nix
     pkgs.nmap
     pkgs.nodejs
     pkgs.offlineimap
