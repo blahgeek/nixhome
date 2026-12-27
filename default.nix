@@ -1,7 +1,7 @@
 {...}:
 
 let
-  sources = import ./sources.nix;
+  sources = import ./nix/sources.nix;
 
   pkgs = origPkgs // myPkgs;
   origPkgs = import sources.nixpkgs {
@@ -132,7 +132,7 @@ let
   # symlinkJoin is required for linking other shared files to ~/.nix-profile/
   # Do not use the usual symlinkJoin + postBuild wrapProgram because it's not easy to use
   mkWrapper = {
-    name, pkg, envs ? {}, deps ? [], scriptPrepend ? "",
+    name, pkg, envs ? {}, deps ? [], scriptPrepend ? "", extraFlags ? "",
   } : (
     let wrapperScript = pkgs.writeShellApplication {
           name = "${name}-script-tmp";
@@ -140,7 +140,7 @@ let
           runtimeEnv = envs;
           text = scriptPrepend + "\n" + ''
             # by custom mkWrapper in home.nix
-            exec -a "$0" becbcb4e/bin/.${name}-impl "$@"
+            exec -a "$0" becbcb4e/bin/.${name}-impl ${extraFlags} "$@"
           '';
         };
     in
@@ -409,7 +409,7 @@ pkgs.buildEnv {
           };
         });
       };
-      initElLines = builtins.filter builtins.isString (builtins.split "\n" (builtins.readFile ../init.el));
+      initElLines = builtins.filter builtins.isString (builtins.split "\n" (builtins.readFile ./etc/emacs/init.el));
       initElPkgs = (
         builtins.concatMap (
           line: let
@@ -428,6 +428,7 @@ pkgs.buildEnv {
           # for magit
           GIT_CONFIG_GLOBAL = "${mkConfigDir ./etc/git}/config";
         };
+        extraFlags = "--init-directory=${mkConfigDir ./etc/emacs}";
       }
   )] ++ [
 

@@ -1,3 +1,6 @@
+result
+result.*
+
 /straight/build/
 /straight/build*
 /straight/build-cache.el
