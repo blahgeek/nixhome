@@ -77,7 +77,6 @@ import {
 	createLocalBashOperations,
 	getAgentDir,
 } from "@earendil-works/pi-coding-agent";
-import { Box, Text } from "@earendil-works/pi-tui";
 import {
 	type AllowEntry,
 	type AllowMode,
@@ -689,24 +688,6 @@ export default function (pi: ExtensionAPI) {
 	function persistProxyRules() {
 		pi.appendEntry(PROXY_CUSTOM_TYPE, { enabledRules: [...manuallyEnabledProxyRules] });
 	}
-
-	// Render persisted allowlist entries in the TUI chat transcript.
-	pi.registerEntryRenderer(CUSTOM_TYPE, (entry, _options, theme) => {
-		const list = (entry.data as { allowlist?: AllowEntry[] } | undefined)?.allowlist ?? [];
-		const box = new Box(1, 0, (text) => theme.bg("customMessageBg", text));
-		box.addChild(new Text(theme.fg("dim", renderAllowlistEntries(list))));
-		return box;
-	});
-
-	pi.registerEntryRenderer(PROXY_CUSTOM_TYPE, (entry, _options, theme) => {
-		const data = entry.data as { enabledRules?: unknown } | undefined;
-		const names = Array.isArray(data?.enabledRules)
-			? data.enabledRules.filter((name): name is string => typeof name === "string")
-			: [];
-		const box = new Box(1, 0, (text) => theme.bg("customMessageBg", text));
-		box.addChild(new Text(theme.fg("dim", `Manually enabled proxy rules: ${names.join(", ") || "none"}`)));
-		return box;
-	});
 
 	// -- Restore session state --------------------------------------------------
 
