@@ -122,6 +122,15 @@ let
     notmuch = origPkgs.notmuch.overrideAttrs (old: {
       doCheck = false;
     });
+
+    rime-ice = origPkgs.rime-ice.overrideAttrs (old: {
+      patches = (old.patches or []) ++ [
+        (pkgs.fetchpatch {
+          url = "https://github.com/iDvel/rime-ice/pull/1622.patch";
+          hash = "sha256-zrCbByeAk8iExgaLHM2sDHmKaNDcvq9/7sWsZpN0RuA=";
+        })
+      ];
+    });
   };
 
   flake-compat = import sources.flake-compat;
@@ -414,18 +423,20 @@ pkgs.buildEnv {
         ) initElLines
       );
 
-      # emacs `treesit-extra-load-path':
-      # Emacs first looks in the directories mentioned in this variable,
-      # then in the ‘tree-sitter’ subdirectory of ‘user-emacs-directory’
-      mkTreesitGrammar = name :
-        (let t = pkgs.tree-sitter-grammars."tree-sitter-${name}";
-         in
-           pkgs.runCommand "treesit-grammar-${name}" {} ''
-             mkdir -p $out/tree-sitter/
-             ln -s ${t}/parser $out/tree-sitter/libtree-sitter-${name}.so
-           '');
+      librime = pkgs.librime.override {
+        plugins = [
+          pkgs.librime-lua
+        ];
+      };
+      rimeDataDir = pkgs.symlinkJoin {
+        name = "rime-data";
+        paths = [
+          "${pkgs.rime-ice}/share/rime-data"
+          ./etc/rime
+        ];
+      };
 
-      treesitGrammars = pkgs.lib.map mkTreesitGrammar [
+      treesitLangs = [
         "bash"
         "c"
         "c-sharp"
@@ -475,7 +486,17 @@ pkgs.buildEnv {
         name = "user-emacs-dir";
         paths = [
           (mkConfigDir ./etc/emacs)
-          treesitGrammars
+          (pkgs.linkFarm "user-emacs-dir-more" (
+            [
+              { name = "rime-data"; path = rimeDataDir; }
+            ] ++ (pkgs.lib.map (name: {
+              # emacs `treesit-extra-load-path':
+              # Emacs first looks in the directories mentioned in this variable,
+              # then in the ‘tree-sitter’ subdirectory of ‘user-emacs-directory’
+              name = "tree-sitter/libtree-sitter-${name}.so";
+              path = "${pkgs.tree-sitter-grammars."tree-sitter-${name}"}/parser";
+            }) treesitLangs)
+          ))
         ];
       };
     in
@@ -485,6 +506,7 @@ pkgs.buildEnv {
         envs = {
           # for magit
           GIT_CONFIG_GLOBAL = "${mkConfigDir ./etc/git}/config";
+          LIBRIME_ROOT = librime;
         };
         extraFlags = "--init-directory=${userEmacsDir}";
       }
@@ -511,20 +533,6 @@ pkgs.buildEnv {
         NOTMUCH_CONFIG = "${mkConfigDir ./etc/notmuch}/config";
       };
     })
-
-    (pkgs.librime.override {
-      plugins = [
-        pkgs.librime-lua
-      ];
-    })
-    (pkgs.rime-ice.overrideAttrs (old: {
-      patches = (old.patches or []) ++ [
-        (pkgs.fetchpatch {
-          url = "https://github.com/iDvel/rime-ice/pull/1622.patch";
-          hash = "sha256-zrCbByeAk8iExgaLHM2sDHmKaNDcvq9/7sWsZpN0RuA=";
-        })
-      ];
-    }))
 
     # https://github.com/microsoft/playwright-cli/blob/main/playwright-cli.js
     # it's a simple wrapper around playwright-core/lib/tools/cli-client/program
