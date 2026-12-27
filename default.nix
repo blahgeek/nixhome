@@ -157,16 +157,6 @@ let
       }
   );
 
-  # make treesit grammars available under lib/ for emacs.
-  # Emacs assumes the dynamic library for LANG is libtree-sitter-LANG.EXT
-  mkTreesitGrammar = name :
-    (let t = pkgs.tree-sitter-grammars."tree-sitter-${name}";
-     in
-       pkgs.runCommand "treesit-grammar-${name}" {} ''
-        mkdir -p $out/lib/
-        ln -s ${t}/parser $out/lib/libtree-sitter-${name}.so
-      '');
-
   # copy entire folder, replace @@@ to each file's dir path
   mkConfigDir = dir: pkgs.runCommand "config-${builtins.baseNameOf dir}" {} ''
     cp -ar ${dir} $out
@@ -408,6 +398,9 @@ pkgs.buildEnv {
             LSP_USE_PLISTS = "true";
           };
         });
+
+        # use same version as the notmuch binary
+        notmuch = pkgs.notmuch.emacs;
       };
       initElLines = builtins.filter builtins.isString (builtins.split "\n" (builtins.readFile ./etc/emacs/init.el));
       initElPkgs = (
@@ -420,6 +413,71 @@ pkgs.buildEnv {
             else []
         ) initElLines
       );
+
+      # emacs `treesit-extra-load-path':
+      # Emacs first looks in the directories mentioned in this variable,
+      # then in the ‘tree-sitter’ subdirectory of ‘user-emacs-directory’
+      mkTreesitGrammar = name :
+        (let t = pkgs.tree-sitter-grammars."tree-sitter-${name}";
+         in
+           pkgs.runCommand "treesit-grammar-${name}" {} ''
+             mkdir -p $out/tree-sitter/
+             ln -s ${t}/parser $out/tree-sitter/libtree-sitter-${name}.so
+           '');
+
+      treesitGrammars = pkgs.lib.map mkTreesitGrammar [
+        "bash"
+        "c"
+        "c-sharp"
+        "clojure"
+        "cmake"
+        "cpp"
+        "css"
+        "dart"
+        "dockerfile"
+        "elisp"
+        "elixir"
+        "glsl"
+        "go"
+        "gomod"
+        "haskell"
+        "heex"
+        "html"
+        "java"
+        "javascript"
+        "json"
+        "kotlin"
+        "lua"
+        "make"
+        "markdown"
+        "markdown-inline"
+        "nix"
+        "org"
+        "perl"
+        "php"
+        "proto"
+        "python"
+        "ruby"
+        "rust"
+        "scala"
+        "scss"
+        "sql"
+        "toml"
+        "tsx"
+        "typescript"
+        "typst"
+        "wgsl"
+        "yaml"
+        "zig"
+      ];
+
+      userEmacsDir = pkgs.symlinkJoin {
+        name = "user-emacs-dir";
+        paths = [
+          (mkConfigDir ./etc/emacs)
+          treesitGrammars
+        ];
+      };
     in
       mkWrapper {
         name = "emacs";
@@ -428,7 +486,7 @@ pkgs.buildEnv {
           # for magit
           GIT_CONFIG_GLOBAL = "${mkConfigDir ./etc/git}/config";
         };
-        extraFlags = "--init-directory=${mkConfigDir ./etc/emacs}";
+        extraFlags = "--init-directory=${userEmacsDir}";
       }
   )] ++ [
 
@@ -453,7 +511,6 @@ pkgs.buildEnv {
         NOTMUCH_CONFIG = "${mkConfigDir ./etc/notmuch}/config";
       };
     })
-    pkgs.notmuch.emacs
 
     (pkgs.librime.override {
       plugins = [
@@ -613,52 +670,6 @@ pkgs.buildEnv {
     pkgs.whois
     pkgs.yubikey-manager
     pkgs.yubikey-personalization
-  ]
-
-  ++ pkgs.lib.map mkTreesitGrammar [
-    "bash"
-    "c"
-    "c-sharp"
-    "clojure"
-    "cmake"
-    "cpp"
-    "css"
-    "dart"
-    "dockerfile"
-    "elisp"
-    "elixir"
-    "glsl"
-    "go"
-    "gomod"
-    "haskell"
-    "heex"
-    "html"
-    "java"
-    "javascript"
-    "json"
-    "kotlin"
-    "lua"
-    "make"
-    "markdown"
-    "markdown-inline"
-    "nix"
-    "org"
-    "perl"
-    "php"
-    "proto"
-    "python"
-    "ruby"
-    "rust"
-    "scala"
-    "scss"
-    "sql"
-    "toml"
-    "tsx"
-    "typescript"
-    "typst"
-    "wgsl"
-    "yaml"
-    "zig"
   ]
 
   ++ pkgs.lib.mapAttrsToList (_: v: v) myScripts;

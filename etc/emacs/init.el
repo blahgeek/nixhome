@@ -14,8 +14,6 @@
 ;; `utf8' as an alias to silence the warning.
 (define-coding-system-alias 'utf8 'utf-8)
 
-(add-to-list 'load-path (expand-file-name "~/.nix-profile/share/emacs/site-lisp"))
-
 (progn  ;; exec-path, PATH and other env
   (defun my/prepend-exec-path (p)
     (let ((path (expand-file-name p)))
@@ -35,8 +33,6 @@
   (my/prepend-exec-path "~/.rvm/bin")
   (my/prepend-exec-path "~/.local/bin")
   (my/prepend-exec-path "~/.nix-profile/bin")
-
-  (setq treesit-extra-load-path (list (expand-file-name "~/.nix-profile/lib/")))
 
   ;; clear some envvars from initial environ
   (mapcar #'setenv '("SSH_CLIENT" "SSH_CONNECTION" "SSH_TTY"
@@ -4363,7 +4359,8 @@ Be clear, concise, and honest. Use tools when necessary."
                  (nnimap-user "i@blahgeek.com")
                  (nnimap-stream ssl)))
 
-  (use-package notmuch  ;; notmuch requires version match between elisp code and CLI. so it's not included in submodule. use system version.
+  (use-package notmuch
+    :nixpkg notmuch
     :init
     (evil-ex-define-cmd "nm" #'notmuch)
     :custom
