@@ -326,11 +326,12 @@ pkgs.buildEnv {
       piRuntimeEnv = {
         PI_PACKAGE_DIR = piPackageDir;
         PI_CODING_AGENT_DIR = piAgent;
+        # NOTE: yes, agent-rw for GH_TOKEN. controlled by sandbox proxy.
         PI_REQUIRED_APIKEYS = ''
               KIMI_API_KEY:code.kimi.com
               DEEPSEEK_API_KEY:api.deepseek.com
               EXA_API_KEY:api.exa.ai
-              GH_TOKEN:api.github.com:blahgeek^agent-ro
+              GH_TOKEN:api.github.com:blahgeek^agent-rw
             '';
         RUN_PI_EXTRA_ARGS = "--append-system-prompt ${./etc/pi/sp-append.md}";
 

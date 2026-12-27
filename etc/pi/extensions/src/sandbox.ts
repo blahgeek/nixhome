@@ -171,10 +171,6 @@ const DEFAULT_ALLOW_ENTRIES: AllowEntry[] = [
 	{ path: `${homedir()}/.nix-profile`, mode: "ro" },
 	{ path: `${homedir()}/.nix-defexpr`, mode: "ro" },
 	{ path: `${homedir()}/.nix-channels`, mode: "ro" },
-
-	...(process.env.EMACS_SAFESERVER_SOCKET ? [{
-		path: process.env.EMACS_SAFESERVER_SOCKET, mode: "ro",
-	} as AllowEntry] : [])
 ];
 
 /**
@@ -494,6 +490,10 @@ const ENVVAR_WHITELIST_RE: RegExp = /^(TERM|GIT_CONFIG|NIX_|PI_|HOME|USER|PATH)/
 // the active model's credential and passes it via --api-key instead.
 const ENVVAR_WHITELIST = new Set(["STEALTH_INTERNAL_MODEL_HOST"]);
 
+const ENVVAR_EXTRA: Record<string, string> = {
+	GH_TOKEN: 'ghp_dummy',
+};
+
 /**
  * Script interpreted by the remote login shell for each command: set the
  * environment (dropbear is started without -e, so the payload is the
@@ -501,7 +501,7 @@ const ENVVAR_WHITELIST = new Set(["STEALTH_INTERNAL_MODEL_HOST"]);
  */
 function buildRemotePayload(command: string, cwd: string, env: NodeJS.ProcessEnv): string {
 	const lines: string[] = [];
-	for (let [key, value] of Object.entries(env)) {
+	for (let [key, value] of Object.entries({...env, ...ENVVAR_EXTRA})) {
 		if (value === undefined) continue;
 		lines.push(`export ${key}=${shellQuote(value)}`);
 	}
