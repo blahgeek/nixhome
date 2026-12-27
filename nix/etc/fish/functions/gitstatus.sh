@@ -33,7 +33,8 @@ git_dir="$(git ${__GIT_EXTRA_ARGS} rev-parse --git-dir 2>/dev/null)"
 [[ -z "$git_dir" ]] && exit 1
 
 is_jj="0"
-[[ -d "${git_dir}/../.jj" ]] && is_jj="1"
+# NOTE: `git_dir` may not be in current repo (for jj workspace)
+[[ -d "$(git rev-parse --show-toplevel)/.jj" ]] && is_jj="1"
 
 __git_prompt_read ()
 {
