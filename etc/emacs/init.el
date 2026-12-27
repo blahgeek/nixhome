@@ -43,7 +43,7 @@
 ;; some variables from init-local.el
 (defvar my/curl-proxy nil)
 
-(let ((my/-init-local-file (expand-file-name "init-local.el" user-emacs-directory)))
+(let ((my/-init-local-file (expand-file-name "~/.emacs.d/init-local.el")))
   (when (file-exists-p my/-init-local-file)
     (load-file my/-init-local-file)))
 
@@ -489,6 +489,16 @@ Switch current window to previous buffer (if any)."
   (use-package add-node-modules-path
     :nixpkg add-node-modules-path
     :hook (js-mode . add-node-modules-path))
+
+  (use-package no-littering
+    :nixpkg no-littering
+    :init
+    ;; NOTE: emacs-user-directory points to a /nix/store dir
+    (setq no-littering-etc-directory (expand-file-name "~/.emacs.d/etc/")
+          no-littering-var-directory (expand-file-name "~/.emacs.d/var/"))
+    :demand t
+    :config (no-littering-theme-backups))
+
  (use-package fringe-scale
    ;; :nixpkg (github "blahgeek/emacs-fringe-scale" "d558252fde9515c5616f5f0d5a9a9ec2f366dcac" "sha256-ETxGIkeZ7wPNDrtnjZuueFTg75w2O2XICXSP0wwps7Y=")
    :nixpkg fringe-scale
@@ -1330,6 +1340,7 @@ Only support block and bar (vbar)"
     (default-input-method "rime")
     (rime-librime-root (getenv "LIBRIME_ROOT"))
     (rime-share-data-dir (expand-file-name "rime-data" user-emacs-directory))
+    (rime-user-data-dir (no-littering-expand-var-file-name "rime"))
     (rime-show-candidate 'popup)
     :config
     ;; Q for switcher. other combo keys like "C-b" does not work. Apparently using kkp would break the translation?
@@ -1950,9 +1961,8 @@ This only works with orderless and for the first component of the search."
 
   (add-hook 'prog-mode-hook #'my/fix-word-syntax)
 
-  ;; disable backup. put autosaves into .emacs.d/autosave
-  (setq make-backup-files nil
-        auto-save-file-name-transforms '((".*" "~/.emacs.d/autosave/\\1" t)))
+  ;; disable backup.
+  (setq make-backup-files nil)
   ;; disblae lockfiles ( .#xxx file )
   (setq create-lockfiles nil)
 
@@ -3968,6 +3978,7 @@ meaning as the corresponding `tramp-file-name' slots."
   (use-package devdocs-browser
     :nixpkg devdocs-browser
     :custom
+    (devdocs-browser-data-directory (no-littering-expand-var-file-name "devdocs-browser"))
     (devdocs-browser-enable-cache nil)
     (devdocs-browser-open-fallback-to-all-docs nil)
     :init
@@ -4041,6 +4052,7 @@ meaning as the corresponding `tramp-file-name' slots."
     ;; :nixpkg (github "blahgeek/bitwarden.el" "5d28bf7a0865a2e1900260e7bb123725801aa803" "")
     :nixpkg bitwarden
     :custom
+    (bitwarden-directory (no-littering-expand-var-file-name "bitwarden.el/"))
     (bitwarden-api-url "https://vaultwarden.highgarden.blahgeek.com/api")
     (bitwarden-identity-url "https://vaultwarden.highgarden.blahgeek.com/identity"))
 

@@ -15,7 +15,7 @@
   "List of integers as choices of font size (height).")
 (defvar my/gui-fringe-size (if (my/macos-p) 8 16))
 
-(let ((my/-early-init-local-file (expand-file-name "early-init-local.el" user-emacs-directory)))
+(let ((my/-early-init-local-file (expand-file-name "~/.emacs.d/early-init-local.el")))
   (when (file-exists-p my/-early-init-local-file)
     (load-file my/-early-init-local-file)))
 

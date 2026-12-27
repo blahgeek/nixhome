@@ -359,6 +359,8 @@ pkgs.buildEnv {
     ]
   ) ++ [(
     # EMACS
+    # Although we run everything inside emacs which means that we can put everything in emacs' deps (clean closure).
+    # However, that means that any changes must relaunch emacs... so no.
     let
       origEpkgs = pkgs.emacsPackagesFor pkgs.emacs;
       epkgs = origEpkgs // {
@@ -509,6 +511,13 @@ pkgs.buildEnv {
           LIBRIME_ROOT = librime;
         };
         extraFlags = "--init-directory=${userEmacsDir}";
+        scriptPrepend = ''
+          if [ -f "$HOME/.emacs.d/init.el" ]; then
+            # shellcheck disable=SC2088
+            echo '~/.emacs.d/init file should not exist. refuse to start.'
+            exit 1
+          fi
+        '';
       }
   )] ++ [
 
