@@ -166,6 +166,15 @@ let
       }
   );
 
+  # Simple wrapper xxx-with-my-config.
+  # Difference from mkWrapper: use a different command name.
+  mkAppWithMyConfig = name: packages: envs: pkgs.writeShellApplication {
+    name = "${name}-with-my-config";
+    runtimeInputs = packages;
+    runtimeEnv = envs;
+    text = ''exec git "$@"'';
+  };
+
   # copy entire folder, replace @@@ to each file's dir path
   mkConfigDir = dir: pkgs.runCommand "config-${builtins.baseNameOf dir}" {} ''
     cp -ar ${dir} $out
@@ -361,6 +370,8 @@ pkgs.buildEnv {
     # EMACS
     # Although we run everything inside emacs which means that we can put everything in emacs' deps (clean closure).
     # However, that means that any changes must relaunch emacs... so no.
+    # For the same reason, we should not set dep env vars (e.g. GIT_CONFIG_GLOBAL) for emacs.
+    # So, e.g. for magit, git-with-my-config is used
     let
       origEpkgs = pkgs.emacsPackagesFor pkgs.emacs;
       epkgs = origEpkgs // {
@@ -506,8 +517,6 @@ pkgs.buildEnv {
         name = "emacs";
         pkg = epkgs.emacsWithPackages (_: initElPkgs);
         envs = {
-          # for magit
-          GIT_CONFIG_GLOBAL = "${mkConfigDir ./etc/git}/config";
           LIBRIME_ROOT = librime;
         };
         extraFlags = "--init-directory=${userEmacsDir}";
@@ -534,14 +543,6 @@ pkgs.buildEnv {
         paths = [ wrapped pkgs.fish ];
       }
     )
-
-    (mkWrapper {
-      name = "notmuch";
-      pkg = pkgs.notmuch;
-      envs = {
-        NOTMUCH_CONFIG = "${mkConfigDir ./etc/notmuch}/config";
-      };
-    })
 
     # https://github.com/microsoft/playwright-cli/blob/main/playwright-cli.js
     # it's a simple wrapper around playwright-core/lib/tools/cli-client/program
@@ -648,6 +649,7 @@ pkgs.buildEnv {
     # pkgs.nix
     pkgs.nmap
     pkgs.nodejs
+    pkgs.notmuch
     pkgs.offlineimap
     pkgs.patch
     pkgs.pre-commit
@@ -687,6 +689,10 @@ pkgs.buildEnv {
     pkgs.whois
     pkgs.yubikey-manager
     pkgs.yubikey-personalization
+
+    # used by emacs magit. see init.el. also see EMACS comment above.
+    (mkAppWithMyConfig "git" [pkgs.git pkgs.git-lfs] { GIT_CONFIG_GLOBAL = "${mkConfigDir ./etc/git}/config"; })
+    (mkAppWithMyConfig "notmuch" [pkgs.notmuch] { NOTMUCH_CONFIG = "${mkConfigDir ./etc/notmuch}/config"; })
   ]
 
   ++ pkgs.lib.mapAttrsToList (_: v: v) myScripts;

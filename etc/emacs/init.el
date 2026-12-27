@@ -24,7 +24,6 @@
   (my/prepend-exec-path "/opt/local/sbin")
   (my/prepend-exec-path "/usr/local/bin")
   (my/prepend-exec-path "/usr/local/sbin")
-  (my/prepend-exec-path "/nix/var/nix/profiles/default/bin")
   (my/prepend-exec-path "~/.npm/bin")
   (my/prepend-exec-path "~/go/bin")
   (my/prepend-exec-path "~/.npm-packages/bin")
@@ -3316,6 +3315,8 @@ Otherwise, I should run `lsp' manually."
     (my/add-safe-cmds "jj-magit-diff-editor" 'jj-magit-diff-editor)  ;; no defer
     ;; Too slow in some projects
     ;; (setq magit-commit-show-diff nil)
+    :custom
+    (magit-git-command "git-with-my-config")  ;; see default.nix.
     :commands (magit my/jjdescription-mode jj-magit-diff-editor)
     :mode ((rx ".jjdescription" eos) . my/jjdescription-mode)
     :custom-face (magit-left-margin ((t :inherit font-lock-comment-face)))
@@ -4378,6 +4379,7 @@ Be clear, concise, and honest. Use tools when necessary."
     (notmuch-search-oldest-first nil)
     (notmuch-show-logo nil)
     (notmuch-archive-tags '("-inbox" "-unread"))
+    (notmuch-command "notmuch-with-my-config")
     :commands notmuch
     :config
     (dolist (x '(("gh-.*" . notmuch-tag-unread)
